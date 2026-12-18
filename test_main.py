@@ -44,6 +44,31 @@ class LineRulesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             main.validate("   ")
 
+    def test_validate_rejects_non_string(self):
+        with self.assertRaisesRegex(ValueError, "must be str"):
+            main.validate(None)  # type: ignore[arg-type]
+
+    def test_validate_rejects_control_characters(self):
+        with self.assertRaisesRegex(ValueError, "control"):
+            main.validate("Sorry,\tboss, I forgot the meeting.")
+
+    def test_validate_reports_actual_word_count(self):
+        with self.assertRaisesRegex(ValueError, r"words, got 21"):
+            main.validate(" ".join(["word"] * 21) + ".")
+
+    def test_count_words_matches_split(self):
+        self.assertEqual(main.count_words(main.LINE), len(main.LINE.split()))
+        self.assertEqual(main.count_words("  one   two "), 2)
+
+    def test_resolve_output_path_blank_falls_back(self):
+        self.assertEqual(main.resolve_output_path(""), main.DEFAULT_OUTPUT_PATH)
+        self.assertEqual(
+            main.resolve_output_path("   "), main.DEFAULT_OUTPUT_PATH
+        )
+        self.assertEqual(
+            main.resolve_output_path(" /tmp/x/entry.txt "), "/tmp/x/entry.txt"
+        )
+
 
 class WriteTest(unittest.TestCase):
     def test_writes_exact_line_to_output_path(self):
